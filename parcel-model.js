@@ -139,12 +139,13 @@ export function createParcelModel(settings){
 
    // Correlated surface-flux variability is a forcing field, not a cloud template.
    const surface=smoothNoise(x,z);
-   const surfaceLayer=Math.exp(-Math.max(0,y)/850);
-   const heatTendency=heat*(.0028+.0022*surface)*surfaceLayer;
+   const surfaceLayer=Math.exp(-Math.max(0,y)/450);
+   const positiveFlux=Math.pow(Math.max(0,surface),3);
+   const heatTendency=heat*(.00004+.00115*positiveFlux)*surfaceLayer;
    T+=heatTendency*dt;
 
    // Entrainment relaxes parcel properties toward the surrounding environment.
-   const entrainment=(.00012+.00010*Math.abs(w))*dt;
+   const entrainment=(.00050+.00035*Math.abs(w))*dt;
    T+=(envT-T)*entrainment;
    qv+=(envQ-qv)*entrainment;
    const targetU=wind+shear*h/(HEIGHT*1000);
@@ -158,7 +159,7 @@ export function createParcelModel(settings){
 
    // Moisture exchange is confined to the lowest part of the boundary layer.
    if(y<650){
-    qv+=humidity*.0018*Math.exp(-y/360)*dt;
+    qv+=humidity*.00055*positiveFlux*Math.exp(-y/260)*dt;
    }
 
    const saturation=qsat(T,p);
