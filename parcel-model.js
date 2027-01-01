@@ -73,16 +73,17 @@ export function createParcelModel(settings){
     const jitterZ=(Math.sin(i*78.233+4.1)*.5)*.24;
     const x=wrap(gx+jitterX,NX);
     const z=wrap(gz+jitterZ,NZ);
-    const env=environment(100);
-    const anomaly=smoothNoise(x,z)*.20;
+    const y=100+(i%7)*7;
+    const env=environment(y);
+    const anomaly=smoothNoise(x,z)*.035;
     parcels.x[i]=x;
-    parcels.y[i]=100+(i%7)*7;
+    parcels.y[i]=y;
     parcels.z[i]=z;
     parcels.u[i]=wind;
     parcels.v[i]=0;
     parcels.w[i]=0;
     parcels.temp[i]=env.T+anomaly;
-    parcels.qv[i]=env.q;
+    parcels.qv[i]=qsat(parcels.temp[i],env.p)*clamp(Number(settings.moist())/100,0,1.15);
     parcels.qc[i]=0;
     parcels.qi[i]=0;
     parcels.age[i]=0;
@@ -106,11 +107,12 @@ export function createParcelModel(settings){
 
  function respawn(i){
   const x=parcels.x[i],z=parcels.z[i];
-  const env=environment(80);
-  parcels.y[i]=65+(i%5)*8;
+  const y=65+(i%5)*8;
+  const env=environment(y);
+  parcels.y[i]=y;
   parcels.w[i]=0;
-  parcels.temp[i]=env.T+smoothNoise(x,z)*.16;
-  parcels.qv[i]=env.q;
+  parcels.temp[i]=env.T+smoothNoise(x,z)*.025;
+  parcels.qv[i]=qsat(parcels.temp[i],env.p)*clamp(Number(settings.moist())/100,0,1.15);
   parcels.qc[i]=0;
   parcels.qi[i]=0;
   parcels.age[i]=0;
