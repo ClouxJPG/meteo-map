@@ -130,6 +130,10 @@ function refreshStats(){
  $("updraft").textContent=d.updraft.toFixed(1)+" m/s";
  $("cloud").textContent=d.cloud.toFixed(2)+" g/kg";
  $("temp").textContent=d.temp.toFixed(1)+" °C";
+ $("divBefore").textContent=d.maxDivergenceBefore.toExponential(2);
+ $("divAfter").textContent=d.maxDivergenceAfter.toExponential(2);
+ $("pressureResidual").textContent=d.pressureResidual.toExponential(2);
+ $("vorticity").textContent=d.maxVorticity.toExponential(2);
 
  const seconds=Math.floor(d.time);
  const mm=String(Math.floor(seconds/60)).padStart(2,"0");
