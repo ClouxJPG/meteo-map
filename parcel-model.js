@@ -143,7 +143,7 @@ export function createParcelModel(settings){
    const surface=smoothNoise(x,z);
    const surfaceLayer=Math.exp(-Math.max(0,y)/450);
    const positiveFlux=Math.pow(Math.max(0,surface),3);
-   const heatTendency=heat*(.00004+.00115*positiveFlux)*surfaceLayer;
+   const heatTendency=heat*(.00004+.020*positiveFlux)*surfaceLayer;
    T+=heatTendency*dt;
 
    // Entrainment relaxes parcel properties toward the surrounding environment.
