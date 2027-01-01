@@ -1,130 +1,31 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>StormLab 3D</title>
-
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b2940">
+<meta http-equiv="refresh" content="0;url=./engine/web/">
+<title>StormLab 3D · CM1</title>
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9dbbd3;color:#eaf4ff;font-family:Arial,sans-serif}
-#view{position:absolute;inset:0}
-canvas{display:block;width:100%;height:100%;touch-action:none}
-#top{position:absolute;top:0;left:0;right:0;height:55px;padding:0 14px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(#071523dd,#07152300);pointer-events:none;z-index:2}
-.brand{font-size:16px;font-weight:800;letter-spacing:1.5px}
-.brand span{color:#62c9ff}
-#status{font-size:10px;color:#c3dced}
-#panel{position:absolute;left:10px;top:65px;width:225px;max-height:calc(100% - 78px);overflow:auto;background:#071725ed;border:1px solid #34516a;border-radius:12px;padding:12px;backdrop-filter:blur(12px);z-index:5;transition:.22s}
-#panel.hidden{transform:translateX(-120%);opacity:0;pointer-events:none}
-#toggle{position:absolute;left:10px;top:65px;z-index:6;display:none}
-#toggle.show{display:block}
-h3{font-size:10px;letter-spacing:1.3px;color:#80caff;margin:5px 0 10px}
-.group{border-top:1px solid #294154;padding:10px 0}
-.label{display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px}
-.value{color:#75caff}
-input[type=range]{width:100%;accent-color:#50baff}
-.buttons{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-button{border:1px solid #41637c;background:#17364d;color:#eaf6ff;border-radius:7px;padding:9px 6px;font-size:12px;font-weight:600}
-button.primary{background:#0879b7;border-color:#30a8eb}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.stat{background:#102a3c;border-radius:7px;padding:8px}
-.stat small{display:block;font-size:9px;color:#91afc5;margin-bottom:4px}
-.stat strong{font-size:13px;font-variant-numeric:tabular-nums}
-#help{position:absolute;right:9px;bottom:9px;padding:8px 10px;border-radius:8px;background:#071725c9;border:1px solid #34516a;font-size:9px;line-height:1.6;pointer-events:none}
-@media(max-width:600px){
- #panel{width:205px;left:8px;top:60px;max-height:calc(100% - 72px);padding:10px}
- #toggle{left:8px;top:60px}
- #top{padding:0 9px}
- .brand{font-size:14px}
-}
-\n#cm1link{position:absolute;right:10px;top:62px;z-index:4;padding:9px 12px;border:1px solid #5abbe8;border-radius:9px;background:#08243bdc;color:#eaf7ff;text-decoration:none;font-size:11px;font-weight:800;letter-spacing:.3px;backdrop-filter:blur(10px)}\n@media(max-width:600px){#cm1link{top:58px;right:8px;padding:8px 10px;font-size:10px}}\n</style>
-
-<!-- Import map: позволяет OrbitControls найти модуль three -->
-<script type="importmap">
-{
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
-  }
-}
-</script>
-
+html,body{margin:0;min-height:100%;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body{min-height:100vh;display:grid;place-items:center;padding:22px;color:#12364f;background:radial-gradient(ellipse at 20% 12%,#c9edff 0,#79b9dc 28%,#286c94 62%,#08283e 100%)}
+main{width:min(480px,100%);padding:30px;border:1px solid #ffffffa8;border-radius:28px;background:linear-gradient(145deg,#f3fbffeF,#dcefffdb);box-shadow:0 28px 80px #001c3370,inset 0 1px #fff;backdrop-filter:blur(24px)}
+.mark{font-size:12px;font-weight:800;letter-spacing:.2em;color:#087fc0}
+h1{margin:12px 0 8px;font-size:clamp(30px,8vw,42px);letter-spacing:-.055em}
+p{margin:0;color:#4b6d84;line-height:1.55}
+a{display:flex;justify-content:center;align-items:center;margin-top:24px;min-height:50px;border-radius:15px;background:linear-gradient(135deg,#078acb,#1765b6);color:#fff;text-decoration:none;font-weight:750;box-shadow:0 8px 22px #087fc044}
+small{display:block;margin-top:18px;color:#5d7b91;font-size:11px}
+</style>
 </head>
 <body>
-<div id="view"></div>\n<a id="cm1link" href="./cm1.html">CM1 ENGINE ↗</a>
-
-<div id="top">
- <div class="brand">STORM<span>LAB</span> 3D</div>
- <div id="status">INITIALIZING</div>
-</div>
-
-<button id="toggle">☰</button>
-
-<div id="panel">
- <div style="display:flex;justify-content:space-between;align-items:center">
-  <h3>ATMOSPHERIC MODEL</h3>
-  <button id="close" style="padding:5px 9px">✕</button>
- </div>
-
- <div class="buttons">
-  <button class="primary" id="pause">Пауза</button>
-  <button id="step">Шаг</button>
-  <button id="reset">Перезапуск</button>
-  <button id="camera">Камера</button>
- </div>
-
- <div class="group">
-  <div class="label"><span>Скорость</span><span class="value" id="speedV">1.0×</span></div>
-  <input id="speed" type="range" min=".2" max="4" step=".1" value="1">
- </div>
-
- <h3>ENVIRONMENT</h3>
- <div class="group">
-  <div class="label"><span>Нагрев поверхности</span><span class="value" id="heatV">65%</span></div>
-  <input id="heat" type="range" min="0" max="100" step="1" value="65">
- </div>
- <div class="group">
-  <div class="label"><span>Влажность</span><span class="value" id="moistV">85%</span></div>
-  <input id="moist" type="range" min="0" max="100" step="1" value="85">
- </div>
- <div class="group">
-  <div class="label"><span>Ветер</span><span class="value" id="windV">12 m/s</span></div>
-  <input id="wind" type="range" min="0" max="45" step="0.5" value="12">
- </div>
- <div class="group">
-  <div class="label"><span>Сдвиг ветра</span><span class="value" id="shearV">15 m/s</span></div>
-  <input id="shear" type="range" min="0" max="45" step="0.5" value="15">
- </div>
- <div class="group">
-  <div class="label"><span>Градиент температуры</span><span class="value" id="lapseV">8.5 °C/km</span></div>
-  <input id="lapse" type="range" min="5" max="11" step="0.1" value="8.5">
- </div>
-
- <h3>DIAGNOSTICS</h3>
- <div class="stats">
-  <div class="stat"><small>MAX UPDRAFT</small><strong id="updraft">0.0 m/s</strong></div>
-  <div class="stat"><small>CLOUD WATER</small><strong id="cloud">0.00 g/kg</strong></div>
-  <div class="stat"><small>MAX TEMP</small><strong id="temp">0.0 °C</strong></div>
-  <div class="stat"><small>MODEL TIME</small><strong id="time">00:00</strong></div>
- </div>
- <h3>NUMERICAL CHECKS</h3>
- <div class="stats">
-  <div class="stat"><small>DIV BEFORE</small><strong id="divBefore">—</strong></div>
-  <div class="stat"><small>DIV AFTER</small><strong id="divAfter">—</strong></div>
-  <div class="stat"><small>PRESSURE RESIDUAL</small><strong id="pressureResidual">—</strong></div>
-  <div class="stat"><small>VORTICITY</small><strong id="vorticity">—</strong></div>
- </div>
- <div class="group">
-  <div class="label"><span>Конвекция</span><span class="value" id="conv">STABLE</span></div>
-  <div style="font-size:10px;color:#91afc5;line-height:1.5">
-   Экспериментальная модель влажной конвекции. Физические и визуальные модули разделены.
-  </div>
- </div>
-</div>
-
-<div id="help">Одно касание — вращение<br>Два пальца — масштаб и перемещение</div>
-
-<script type="module" src="./main.js?v=cloud-render-2"></script>
+<main>
+<div class="mark">ATMOSPHERIC SIMULATION LAB</div>
+<h1>StormLab 3D</h1>
+<p>Запускается физическое ядро CM1. Если переход не сработал автоматически, открой лабораторию кнопкой ниже.</p>
+<a href="./engine/web/">Открыть StormLab 3D</a>
+<small>CM1 r20.2 · ThunderEngine · AGPL-3.0</small>
+</main>
+<script>location.replace("./engine/web/");</script>
 </body>
 </html>
