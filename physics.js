@@ -207,9 +207,9 @@ export function createModel(settings){
      const i=idx(x,y,z);
 
      const value=
-      (fields.u[idx(x+1,y,z)]-fields.u[idx(x-1,y,z)])/(2*DX)+
-      (fields.w[idx(x,y+1,z)]-fields.w[idx(x,y-1,z)])/(2*DY)+
-      (fields.v[idx(x,y,z+1)]-fields.v[idx(x,y,z-1)])/(2*DZ);
+      (fields.u[i]-fields.u[idx(x-1,y,z)])/DX+
+      (fields.w[i]-fields.w[idx(x,y-1,z)])/DY+
+      (fields.v[i]-fields.v[idx(x,y,z-1)])/DZ;
 
      div[i]=value;
      meanDiv+=value;
@@ -313,9 +313,9 @@ export function createModel(settings){
 
      const i=idx(x,y,z);
 
-     fields.u[i]-=dt*(p[idx(x+1,y,z)]-p[idx(x-1,y,z)])/(2*DX*RHO0);
-     fields.w[i]-=dt*(p[idx(x,y+1,z)]-p[idx(x,y-1,z)])/(2*DY*RHO0);
-     fields.v[i]-=dt*(p[idx(x,y,z+1)]-p[idx(x,y,z-1)])/(2*DZ*RHO0);
+     fields.u[i]-=dt*(p[idx(x+1,y,z)]-p[i])/(DX*RHO0);
+     fields.w[i]-=dt*(p[idx(x,y+1,z)]-p[i])/(DY*RHO0);
+     fields.v[i]-=dt*(p[idx(x,y,z+1)]-p[i])/(DZ*RHO0);
     }
    }
   }
@@ -327,9 +327,9 @@ export function createModel(settings){
     for(let x=1;x<NX-1;x++){
 
      const value=
-      (fields.u[idx(x+1,y,z)]-fields.u[idx(x-1,y,z)])/(2*DX)+
-      (fields.w[idx(x,y+1,z)]-fields.w[idx(x,y-1,z)])/(2*DY)+
-      (fields.v[idx(x,y,z+1)]-fields.v[idx(x,y,z-1)])/(2*DZ);
+      (fields.u[i]-fields.u[idx(x-1,y,z)])/DX+
+      (fields.w[i]-fields.w[idx(x,y-1,z)])/DY+
+      (fields.v[i]-fields.v[idx(x,y,z-1)])/DZ;
 
      after=Math.max(after,Math.abs(value));
     }
