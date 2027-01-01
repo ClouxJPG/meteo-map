@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import {OrbitControls} from "three/addons/controls/OrbitControls.js";
-import {WIDTH,HEIGHT,DEPTH} from "./physics.js";
+import {N,WIDTH,HEIGHT,DEPTH} from "./physics.js";
 import {createVisuals} from "./visuals.js";
 
 /* SETTINGS */
@@ -63,7 +63,7 @@ scene.add(frame);
 
 /* VISUAL SYSTEM */
 const model={
- fields:{qc:new Float32Array(28*20*28),qi:new Float32Array(28*20*28)},
+ fields:{qc:new Float32Array(N),qi:new Float32Array(N)},
  diagnostics:{
   updraft:0,downdraft:0,cloud:0,ice:0,temp:0,time:0,
   maxVorticity:0,cloudTop:0,maxDivergenceBefore:0,
