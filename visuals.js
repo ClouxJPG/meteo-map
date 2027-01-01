@@ -93,7 +93,7 @@ export function createVisuals(scene,model){
     float value=0.;
     float amplitude=.5;
 
-    for(int i=0;i<2;i++){
+    for(int i=0;i<1;i++){
      value+=noise3(p)*amplitude;
      p*=2.03;
      amplitude*=.5;
@@ -158,11 +158,11 @@ export function createVisuals(scene,model){
      fine*.15;
 
     float erosion=
-     (1.-turbulence)*.052;
+     (1.-turbulence)*.028;
 
     float shaped=base-erosion;
 
-    float d=smoothstep(.055,.38,shaped);
+    float d=smoothstep(.018,.28,shaped);
 
     float billows=
      .94+.06*fbm(q*2.0+8.);
@@ -178,8 +178,8 @@ export function createVisuals(scene,model){
 
     vec3 direction=normalize(lightDir);
 
-    shadow=densityAt(p+direction*.42)*.34;
-    return exp(-shadow*1.25);
+    shadow=densityAt(p+direction*.42)*.22;
+    return exp(-shadow*.9);
    }
 
    void main(){
@@ -195,7 +195,7 @@ export function createVisuals(scene,model){
 
     float distance=finish-start;
 
-    float stepSize=max(distance/104.,.035);
+    float stepSize=max(distance/68.,.045);
 
     vec3 color=vec3(0.);
     float alpha=0.;
@@ -222,15 +222,15 @@ export function createVisuals(scene,model){
        smoothstep(.55,.08,h);
 
       vec3 baseColor=mix(
-       vec3(.57,.61,.67),
-       vec3(1.0,.99,.96),
+       vec3(.78,.82,.87),
+       vec3(1.0,.995,.975),
        smoothstep(.06,.78,h)
       );
 
       vec3 sunColor=vec3(1.0,.96,.89);
 
       float illumination=
-       (.82+.18*shadow)*phase;
+       (.94+.06*shadow)*phase;
 
       vec3 cloudColor=
        baseColor*illumination;
@@ -241,8 +241,8 @@ export function createVisuals(scene,model){
        clamp(shadow*.10,0.,.10)
       );
 
-      cloudColor*=1.-underside*.16;
-      cloudColor+=vec3(.055,.065,.075)*underside;
+      cloudColor*=1.-underside*.07;
+      cloudColor+=vec3(.025,.03,.035)*underside;
 
       float a=1.-exp(-d*stepSize*1.12);
 
@@ -302,7 +302,7 @@ export function createVisuals(scene,model){
 
       // qc/qi are mixing ratios in g/kg. Ignore numerical traces
       // and reserve full opacity for genuinely cloudy condensate.
-      const density=1-Math.exp(-Math.max(0,total-.045)*.78);
+      const density=1-Math.exp(-Math.max(0,total-.035)*.95);
 
       data[ptr++]=Math.round(
        Math.pow(clamp(density,0,1),.82)*255
