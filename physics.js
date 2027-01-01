@@ -1,8 +1,8 @@
 
-export const NX=28, NY=20, NZ=28;
+export const NX=56, NY=32, NZ=56;
 export const N=NX*NY*NZ;
 
-export const DX=500, DY=400, DZ=500;
+export const DX=250, DY=250, DZ=250;
 
 export const WIDTH=NX*DX/1000;
 export const HEIGHT=NY*DY/1000;
