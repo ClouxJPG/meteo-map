@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071522">
+<title>StormLab · CM1 Engine</title>
+<style>
+:root{color-scheme:dark;--bg:#071522;--panel:#10283a;--line:#28465c;--text:#eaf5ff;--muted:#9bb4c8;--blue:#55c5ff;--green:#69dfb0;--red:#ff8d8d}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:radial-gradient(ellipse at 75% 0%,#17415a 0,#0a2031 42%,#06121d 100%);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{width:min(760px,100%);margin:auto;padding:calc(24px + env(safe-area-inset-top)) 18px calc(30px + env(safe-area-inset-bottom))}
+.brand{font-size:12px;font-weight:800;letter-spacing:2px;color:var(--blue)}
+h1{font-size:clamp(28px,7vw,44px);line-height:1.08;margin:12px 0}
+p{color:var(--muted);margin:8px 0}
+.card{margin-top:18px;padding:18px;border:1px solid var(--line);border-radius:18px;background:#0d2233d9;box-shadow:0 18px 55px #0003}
+.status{display:flex;align-items:center;gap:10px;font-weight:700}
+.dot{width:10px;height:10px;border-radius:50%;background:#8797a5;box-shadow:0 0 14px currentColor}
+.status.ok{color:var(--green)}.status.no{color:var(--red)}.status.wait{color:#ffd27a}
+.row{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-top:1px solid #ffffff12;font-size:13px}
+.row span:first-child{color:var(--muted)}.row strong{text-align:right;overflow-wrap:anywhere}
+.actions{display:grid;gap:10px;margin-top:18px}
+a.btn{display:flex;justify-content:center;align-items:center;min-height:52px;padding:12px 16px;border-radius:13px;text-decoration:none;font-weight:750}
+.primary{background:linear-gradient(135deg,#168fc9,#36b6ed);color:#031522}
+.secondary{border:1px solid var(--line);color:var(--text);background:#10283a}
+.small{font-size:12px}
+ul{padding-left:20px;color:var(--muted)}li{margin:7px 0}
+.credit{font-size:12px;margin-top:22px}.credit a{color:var(--blue)}
+</style>
+</head>
+<body>
+<main>
+ <div class="brand">STORMLAB 3D / MODEL CORE</div>
+ <h1>CM1 в браузере</h1>
+ <p>Проверка устройства перед запуском ThunderEngine — браузерной реализации CM1 с вычислениями на GPU.</p>
+ <section class="card">
+  <div class="status wait" id="status"><i class="dot"></i><span>Проверяем WebGPU…</span></div>
+  <div style="margin-top:14px">
+   <div class="row"><span>Браузер</span><strong id="browser">определяется</strong></div>
+   <div class="row"><span>WebGPU API</span><strong id="api">проверка…</strong></div>
+   <div class="row"><span>GPU-адаптер</span><strong id="adapter">проверка…</strong></div>
+  </div>
+  <p class="small" id="detail">Проверка может занять несколько секунд.</p>
+ </section>
+ <div class="actions">
+  <a class="btn primary" href="https://defds7721-cyber.github.io/thunderengine-web/web/">Открыть ThunderEngine ↗</a>
+  <a class="btn secondary" href="./index.html">Вернуться в StormLab 3D</a>
+ </div>
+ <section class="card">
+  <strong>Если на телефоне не открывается</strong>
+  <ul>
+   <li>Открывай ссылку в отдельном Google Chrome, не во встроенном окне приложения и не во встроенном браузере мессенджера.</li>
+   <li>На Android автор проекта указывает Chrome 121+ и Android 12+; Яндекс Браузер, Samsung Internet и Firefox Android могут не предоставить WebGPU.</li>
+   <li>Если API есть, но адаптер не находится, возможны ограничения драйвера или самого устройства. Сайт не сможет запустить расчёт без GPU.</li>
+  </ul>
+  <p class="small">Важно: эта страница только проверяет поддержку и открывает оригинальный движок. Сам CM1 пока не скопирован в репозиторий StormLab: его исходники и наборы данных очень большие, а лицензия AGPL требует сохранить исходный код и указание авторства.</p>
+ </section>
+ <p class="credit">Движок: <a href="https://github.com/defds7721-cyber/thunderengine-web">ThunderEngine</a> · AGPL-3.0 · <a href="https://github.com/defds7721-cyber/thunderengine-web/blob/main/NOTICE">NOTICE</a></p>
+</main>
+<script>
+const ua=navigator.userAgent;
+const isAndroid=/Android/i.test(ua),isIOS=/iPhone|iPad|iPod/i.test(ua),isChrome=/Chrome\//i.test(ua)&&!/Edg|OPR|YaBrowser|SamsungBrowser/i.test(ua);
+document.getElementById('browser').textContent=isAndroid?(isChrome?'Chrome на Android':'Другой браузер Android'):isIOS?'iPhone / iPad':/Edg\//i.test(ua)?'Microsoft Edge':isChrome?'Google Chrome':'Браузер';
+const status=document.getElementById('status'),api=document.getElementById('api'),adapter=document.getElementById('adapter'),detail=document.getElementById('detail');
+(async()=>{
+ if(!window.isSecureContext){api.textContent='нужен HTTPS';adapter.textContent='—';status.className='status no';status.lastElementChild.textContent='Небезопасный контекст';detail.textContent='Открой страницу по HTTPS.';return;}
+ if(!navigator.gpu){api.textContent='не доступен';adapter.textContent='не проверялся';status.className='status no';status.lastElementChild.textContent='WebGPU недоступен';detail.textContent=isAndroid&&!isChrome?'Похоже, страница открыта не в Chrome. Скопируй ссылку и открой её в Google Chrome.':'Этот браузер или устройство не предоставляет WebGPU.';return;}
+ api.textContent='доступен';
+ try{
+  const a=await navigator.gpu.requestAdapter();
+  if(!a){adapter.textContent='не найден';status.className='status no';status.lastElementChild.textContent='GPU-адаптер не найден';detail.textContent='WebGPU API есть, но браузер не смог получить доступ к совместимому GPU. Попробуй обновить браузер и систему.';return;}
+  const info=a.info||{};
+  adapter.textContent=[info.vendor,info.architecture,info.device].filter(Boolean).join(' · ')||'найден';
+  status.className='status ok';status.lastElementChild.textContent='WebGPU готов к запуску';
+  detail.textContent='Браузер выдал GPU-адаптер. Это ещё не гарантирует, что конкретная большая сетка поместится в память, но базовая поддержка есть.';
+ }catch(e){adapter.textContent='ошибка доступа';status.className='status no';status.lastElementChild.textContent='Не удалось получить GPU';detail.textContent=String(e&&e.message||e);}
+})();
+</script>
+</body>
+</html>
