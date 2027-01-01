@@ -18,7 +18,7 @@ const LF=3.34e5;
 const RHO0=1.15;
 
 export function envTemp(h){
- return 299.15-.0062*h;
+ return 299.15-.0078*h;
 }
 
 export function pressureAt(h){
@@ -358,7 +358,7 @@ export function createModel(settings){
 
      if(y<3){
       fields.temp[i]+=
-       heat*.045*Math.exp(-y*.8)*dt;
+       heat*.22*Math.exp(-y*.8)*dt;
      }
 
      const targetWind=
@@ -557,9 +557,10 @@ export function createModel(settings){
       fields.w[idx(x,y,z-1)]
      )/(2*DZ);
 
-     const ox=dwdz-dvdx;
+     const dvdY=(fields.v[idx(x,y+1,z)]-fields.v[idx(x,y-1,z)])/(2*DY);
+     const ox=dwdz-dvdY;
      const oy=dudz-dwdx;
-     const oz=dudy-dvdz;
+     const oz=dvdx-dudy;
 
      const magnitude=Math.sqrt(
       ox*ox+oy*oy+oz*oz
