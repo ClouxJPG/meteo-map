@@ -17,8 +17,8 @@ const LV=2.5e6;
 const LF=3.34e5;
 const RHO0=1.15;
 
-export function envTemp(h){
- return 299.15-.0078*h;
+export function envTemp(h,lapse=8.5){
+ return 299.15-(lapse/1000)*h;
 }
 
 export function pressureAt(h){
@@ -110,12 +110,13 @@ export function createModel(settings){
   const humidity=Number(settings.moist())/100;
   const wind=Number(settings.wind());
   const shear=Number(settings.shear());
+  const lapse=Number(settings.lapse?.()??8.5);
 
   for(let z=0;z<NZ;z++){
    for(let y=0;y<NY;y++){
 
     const h=y*DY;
-    const T=envTemp(h);
+    const T=envTemp(h,lapse);
     const p=pressureAt(h);
     const vapor=qsat(T,p)*humidity;
 
@@ -133,34 +134,18 @@ export function createModel(settings){
    }
   }
 
-  const thermals=[
-   {x:-7,z:-5,r:3.0,t:1.8},
-   {x:5,z:4,r:3.5,t:1.5},
-   {x:1,z:-9,r:2.8,t:1.1},
-   {x:-9,z:8,r:2.5,t:.9}
-  ];
-
-  for(let z=0;z<NZ;z++){
-   for(let x=0;x<NX;x++){
-
-    const px=x-NX/2;
-    const pz=z-NZ/2;
-
-    let perturbation=0;
-
-    for(const thermal of thermals){
-
-     const dx=px-thermal.x;
-     const dz=pz-thermal.z;
-
-     perturbation+=thermal.t*Math.exp(
-      -(dx*dx+dz*dz)/(thermal.r*thermal.r)
-     );
-    }
-
+  /* Tiny distributed surface perturbations.
+     No predefined storm cells or thermal locations: convection
+     develops from the evolving fields and environmental settings. */
+  for(let z=1;z<NZ-1;z++){
+   for(let x=1;x<NX-1;x++){
+    const wave1=Math.sin(x*1.731+z*2.417);
+    const wave2=Math.sin(x*3.117-z*1.283+1.7);
+    const wave3=Math.cos(x*.713+z*1.919);
+    const perturbation=(wave1*.11+wave2*.07+wave3*.05);
     for(let y=0;y<3;y++){
      const i=idx(x,y,z);
-     fields.temp[i]+=perturbation*Math.exp(-y*.65);
+     fields.temp[i]+=perturbation*Math.exp(-y*.7);
     }
    }
   }
@@ -318,6 +303,7 @@ export function createModel(settings){
   const heat=Number(settings.heat())/100;
   const wind=Number(settings.wind());
   const shear=Number(settings.shear());
+  const lapse=Number(settings.lapse?.()??8.5);
 
   diagnostics.updraft=0;
   diagnostics.downdraft=0;
@@ -330,7 +316,7 @@ export function createModel(settings){
    for(let y=1;y<NY-1;y++){
 
     const h=y*DY;
-    const env=envTemp(h);
+    const env=envTemp(h,lapse);
     const p=pressureAt(h);
 
     for(let x=1;x<NX-1;x++){
@@ -358,7 +344,7 @@ export function createModel(settings){
 
      if(y<3){
       fields.temp[i]+=
-       heat*.22*Math.exp(-y*.8)*dt;
+       heat*.16*Math.exp(-y*.8)*dt;
      }
 
      const targetWind=
