@@ -457,11 +457,18 @@ export function createModel(settings){
        1
       );
       const verticalWeight=Math.exp(-y*.85);
-      fields.temp[i]+=heat*.20*surfaceFlux*verticalWeight*dt;
+      // Surface fluxes are converted to tendencies in the lowest
+      // 250 m model layer, rather than adding arbitrary temperature
+      // and mixing-ratio increments each second.
+      const sensibleFlux=heat*250*surfaceFlux;
+      const latentFlux=humidity*100*surfaceFlux;
+      const temperatureTendency=
+       sensibleFlux/(RHO0*CP*DY);
+      const vaporTendency=
+       latentFlux/(RHO0*LV*DY)*1000;
 
-      // A small surface moisture flux prevents the boundary layer
-      // from remaining perfectly uniform in water vapour.
-      fields.qv[i]+=humidity*.012*surfaceFlux*verticalWeight*dt;
+      fields.temp[i]+=temperatureTendency*verticalWeight*dt;
+      fields.qv[i]+=vaporTendency*verticalWeight*dt;
      }
 
      const targetWind=
