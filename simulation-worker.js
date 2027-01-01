@@ -1,9 +1,9 @@
-import {createParcelModel} from "./parcel-model.js";
+import {createModel} from "./physics.js";
 
 let model=null;
 let running=false;
 let timer=null;
-let settings={heat:65,moist:85,wind:12,shear:15,lapse:8.5};
+let settings={heat:65,moist:85,wind:12,shear:15,lapse:8.5,speed:1};
 
 function makeSettings(){
  return {
@@ -24,7 +24,7 @@ function publish(){
   qc,
   qi,
   diagnostics:{...model.diagnostics}
-},[qc.buffer,qi.buffer]);
+ },[qc.buffer,qi.buffer]);
 }
 
 function stopTimer(){
@@ -38,7 +38,7 @@ function schedule(){
  stopTimer();
  if(!running)return;
  const speed=Math.max(.2,Math.min(4,Number(settings.speed)||1));
- timer=setTimeout(runOneStep,Math.max(20,140/speed));
+ timer=setTimeout(runOneStep,Math.max(30,180/speed));
 }
 
 function runOneStep(){
@@ -70,7 +70,7 @@ self.onmessage=event=>{
  try{
   if(message.type==="init"){
    settings={...settings,...message.settings};
-   model=createParcelModel(makeSettings());
+   model=createModel(makeSettings());
    publish();
    self.postMessage({type:"ready"});
   }else if(message.type==="settings"){
