@@ -329,6 +329,8 @@ export function createModel(settings){
    for(let y=1;y<NY-1;y++){
     for(let x=1;x<NX-1;x++){
 
+     const i=idx(x,y,z);
+
      const value=
       (fields.u[i]-fields.u[idx(x-1,y,z)])/DX+
       (fields.w[i]-fields.w[idx(x,y-1,z)])/DY+
