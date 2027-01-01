@@ -56,10 +56,13 @@ function runOneStep(){
 
 function reset(){
  if(!model)return;
+ const resume=running;
  running=false;
  stopTimer();
  model.initialize();
  publish();
+ running=resume;
+ if(running)schedule();
 }
 
 self.onmessage=event=>{
