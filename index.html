@@ -82,19 +82,23 @@ button.primary{background:#0879b7;border-color:#30a8eb}
  <h3>ENVIRONMENT</h3>
  <div class="group">
   <div class="label"><span>Нагрев поверхности</span><span class="value" id="heatV">65%</span></div>
-  <input id="heat" type="range" min="0" max="100" value="65">
+  <input id="heat" type="range" min="0" max="100" step="1" value="65">
  </div>
  <div class="group">
   <div class="label"><span>Влажность</span><span class="value" id="moistV">85%</span></div>
-  <input id="moist" type="range" min="30" max="100" value="85">
+  <input id="moist" type="range" min="0" max="100" step="1" value="85">
  </div>
  <div class="group">
   <div class="label"><span>Ветер</span><span class="value" id="windV">12 m/s</span></div>
-  <input id="wind" type="range" min="0" max="35" value="12">
+  <input id="wind" type="range" min="0" max="45" step="0.5" value="12">
  </div>
  <div class="group">
   <div class="label"><span>Сдвиг ветра</span><span class="value" id="shearV">15 m/s</span></div>
-  <input id="shear" type="range" min="0" max="35" value="15">
+  <input id="shear" type="range" min="0" max="45" step="0.5" value="15">
+ </div>
+ <div class="group">
+  <div class="label"><span>Градиент температуры</span><span class="value" id="lapseV">8.5 °C/km</span></div>
+  <input id="lapse" type="range" min="5" max="11" step="0.1" value="8.5">
  </div>
 
  <h3>DIAGNOSTICS</h3>
