@@ -12,7 +12,8 @@ const settings={
  heat:()=>$("heat").value,
  moist:()=>$("moist").value,
  wind:()=>$("wind").value,
- shear:()=>$("shear").value
+ shear:()=>$("shear").value,
+ lapse:()=>$("lapse").value
 };
 
 let model=createModel(settings);
@@ -210,7 +211,8 @@ bindSlider("speed","speedV",v=>v.toFixed(1)+"×");
 bindSlider("heat","heatV",v=>v+"%");
 bindSlider("moist","moistV",v=>v+"%");
 bindSlider("wind","windV",v=>v+" m/s");
-bindSlider("shear","shearV",v=>v+" m/s");
+bindSlider("shear","shearV",v=>v.toFixed(1)+" m/s");
+bindSlider("lapse","lapseV",v=>v.toFixed(1)+" °C/km");
 
 /* RESIZE */
 
