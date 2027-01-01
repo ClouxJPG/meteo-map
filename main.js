@@ -77,7 +77,7 @@ let paused=false;
 let workerReady=false;
 let workerError=false;
 
-const worker=new Worker("./simulation-worker.js",{type:"module"});
+const worker=new Worker("./simulation-worker.js?v=grid-core-1",{type:"module"});
 
 function refreshStats(){
  const d=model.diagnostics;
