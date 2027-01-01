@@ -179,6 +179,10 @@ jobs:
           </html>
           EOF
 
+      - name: Rebase on latest main
+        run: |
+          git pull --rebase origin main
+
       - name: Commit synchronized engine
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
