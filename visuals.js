@@ -135,7 +135,7 @@ export function createVisuals(scene,model){
 
     float base=rawDensity(p);
 
-    if(base<.002) return 0.;
+    if(base<.012) return 0.;
 
     vec3 q=p;
 
@@ -158,11 +158,11 @@ export function createVisuals(scene,model){
      fine*.15;
 
     float erosion=
-     (1.-turbulence)*.018;
+     (1.-turbulence)*.032;
 
     float shaped=base-erosion;
 
-    float d=smoothstep(.006,.095,shaped);
+    float d=smoothstep(.035,.22,shaped);
 
     float billows=
      .94+.06*fbm(q*2.0+8.);
@@ -308,10 +308,12 @@ export function createVisuals(scene,model){
 
       const total=liquid+ice*.85;
 
-      const density=clamp((total-.004)/.085,0,1);
+      // qc/qi are mixing ratios in g/kg. Ignore numerical traces
+      // and reserve full opacity for genuinely cloudy condensate.
+      const density=clamp((total-.035)/.62,0,1);
 
       data[ptr++]=Math.round(
-       Math.pow(density,.72)*255
+       Math.pow(density,.88)*255
       );
      }
     }
