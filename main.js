@@ -5,7 +5,7 @@ import {createVisuals} from "./visuals.js";
 
 /* SETTINGS */
 const $=id=>document.getElementById(id);
-const settingIds=["heat","moist","wind","shear","lapse"];
+const settingIds=["heat","moist","wind","shear","lapse","speed"];
 const readSettings=()=>Object.fromEntries(settingIds.map(id=>[id,Number($(id).value)]));
 
 /* THREE SCENE */
