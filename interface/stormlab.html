@@ -1,0 +1,112 @@
+<!doctype html>
+<!--
+  SPDX-License-Identifier: AGPL-3.0-only
+  Copyright (C) 2026 vvas2002. ThunderEngine Web, https://github.com/defds7721-cyber/thunderengine-web
+  StormLab interface redesign. Engine modules remain derived from ThunderEngine.
+-->
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#eaf6ff">
+<title>StormLab 3D — Atmospheric Lab</title>
+<style>
+:root{color-scheme:light;--ink:#12344b;--muted:#68849a;--blue:#087fc0;--blue2:#1768b5;--line:#d3e6f3;--glass:rgba(245,251,255,.9);--shadow:0 18px 55px rgba(8,44,72,.16)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#102e43}
+button,select,input{font:inherit}
+#view,#vol{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#vol{cursor:grab}#vol[hidden],#view[hidden]{display:none}
+#hud{position:fixed;left:22px;bottom:20px;z-index:4;color:#e8f7ff;font:12px ui-monospace,monospace;text-shadow:0 1px 5px #001c30;pointer-events:none;white-space:pre}
+.topbar{position:fixed;z-index:8;top:max(12px,env(safe-area-inset-top));left:16px;right:16px;height:58px;display:flex;align-items:center;gap:14px;padding:0 16px;border:1px solid #ffffffa8;border-radius:19px;background:rgba(238,248,255,.84);box-shadow:0 10px 35px #001c3030;backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3)}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}.brandmark{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;color:white;background:linear-gradient(145deg,#35b5ed,#1268ad);box-shadow:0 4px 12px #087fc044;font-weight:900;font-size:17px}
+.brandname{font-size:15px;font-weight:800;letter-spacing:-.04em}.brandmeta{font-size:10px;color:var(--muted);letter-spacing:.11em;text-transform:uppercase}
+.topspacer{flex:1}.status{display:flex;align-items:center;gap:7px;color:#52758c;font-size:11px}.statusdot{width:7px;height:7px;border-radius:50%;background:#e2a23b;box-shadow:0 0 0 3px #e2a23b22}
+#toggle{width:38px;height:38px;display:grid;place-items:center;border:1px solid #c9deed;border-radius:12px;background:#ffffffa8;color:#174663;cursor:pointer}
+#panel{position:fixed;z-index:7;top:84px;right:16px;bottom:16px;width:min(370px,calc(100vw - 32px));display:flex;flex-direction:column;overflow:hidden;border:1px solid #ffffffbd;border-radius:24px;background:var(--glass);box-shadow:var(--shadow);backdrop-filter:blur(26px) saturate(1.4);-webkit-backdrop-filter:blur(26px) saturate(1.4);transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s}
+#panel.hidden{transform:translateX(calc(100% + 24px));opacity:0;pointer-events:none}
+.panelhead{padding:19px 19px 13px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#64859c;font-weight:800}
+.paneltitle{margin:3px 0 0;font-size:22px;letter-spacing:-.055em;font-weight:800}
+#panelbody{padding:0 18px 20px;overflow:auto;overscroll-behavior:contain}
+.grp{padding:16px 0;border-top:1px solid var(--line)}.grp:first-child{border-top:0}
+.cap{display:block;margin:0 0 7px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:#648198;font-weight:800}
+.note{margin:8px 0 0;color:var(--muted);font-size:12px}
+select{width:100%;height:43px;padding:0 12px;border:1px solid #c9dfed;border-radius:12px;background:#fff;color:var(--ink);outline:none}
+select:focus,button:focus-visible,input:focus-visible{outline:2px solid #3da9df;outline-offset:2px}
+.row{display:flex;align-items:center;gap:9px}.val{min-width:52px;text-align:right;font:12px ui-monospace,monospace;color:#345a73}
+input[type=range]{width:100%;min-width:0;accent-color:var(--blue)}
+.btn{min-height:42px;padding:0 12px;border:1px solid #c8deed;border-radius:12px;background:#fff;color:#214b66;font-weight:650;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+.btn:active{transform:scale(.98)}.btn:hover{border-color:#5aa9d3}.btn.on{color:white;border-color:#087fc0;background:linear-gradient(135deg,#0b91ce,#1766b4);box-shadow:0 5px 13px #087fc033}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:7px}.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.chips .btn{padding:0 5px;font-size:12px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.three .btn{padding:0 5px;font-size:12px}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}.checks label{display:flex;align-items:center;gap:8px;min-height:40px;color:#31556d;font-size:12px}.checks input{accent-color:var(--blue);width:16px;height:16px}
+.kv table{width:100%;border-collapse:collapse;font-size:12px}.kv td{padding:7px 0;border-top:1px solid var(--line)}.kv td:last-child{text-align:right;font:12px ui-monospace,monospace}
+#legend{display:block;width:100%;height:30px;margin-top:8px}
+.credit{padding:13px 0 3px;color:#668399;font-size:11px}.credit a{color:#2877a6}
+[hidden]{display:none!important}
+#panel .grp:first-child{padding-top:0}
+#panel .langrow{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+#panel select.lang{width:auto;height:32px;padding:0 8px;font-size:12px}
+#panel .grp .cap + .row{margin-bottom:5px}
+#panel .grp.seg{padding-top:14px}
+#panel .grp.three{display:grid}
+.nogpu{position:fixed;z-index:20;inset:0;overflow:auto;padding:100px 22px 30px;background:linear-gradient(145deg,#e9f7ff,#c4e3f6);color:#153b55}
+.nogpu>*{max-width:620px}.nogpu h2{font-size:24px}.nogpu p,.nogpu li{line-height:1.6}.nogpu code{overflow-wrap:anywhere}
+@media(max-width:700px){
+ .topbar{top:max(8px,env(safe-area-inset-top));left:8px;right:8px;height:52px;padding:0 11px;border-radius:16px}
+ .brandmark{width:31px;height:31px}.brandname{font-size:14px}.brandmeta{font-size:9px}
+ .status{font-size:10px}.status span:last-child{display:none}
+ #toggle{width:35px;height:35px}
+ #panel{top:auto;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));width:auto;max-height:min(65vh,620px);border-radius:22px}
+ #panel.hidden{transform:translateY(calc(100% + 20px))}
+ .panelhead{padding:14px 16px 10px}.paneltitle{font-size:19px}
+ #panelbody{padding:0 16px 16px}
+ #hud{top:72px;left:12px;bottom:auto;font-size:10px}
+}
+@media(max-width:380px){#panel{max-height:68vh}.checks{grid-template-columns:1fr 1fr}.three .btn{font-size:11px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="view"></canvas><canvas id="vol" hidden></canvas>
+<header class="topbar">
+ <div class="brand"><div class="brandmark">S</div><div><div class="brandname">StormLab 3D</div><div class="brandmeta">Atmospheric research environment</div></div></div>
+ <div class="topspacer"></div><div class="status"><i class="statusdot"></i><span>CM1 ENGINE</span></div>
+ <button id="toggle" aria-label="Открыть панель" title="Панель управления"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 5h14M3 10h14M3 15h14"/></svg></button>
+</header>
+<div id="hud"></div>
+<aside id="panel">
+ <div class="panelhead"><div class="eyebrow">Simulation controls</div><div class="paneltitle">Лаборатория</div></div>
+ <div id="panelbody">
+  <section class="grp">
+   <div class="langrow"><label class="cap" for="scen">Атмосферный сценарий</label><select id="lang" class="lang" aria-label="Язык"></select></div>
+   <select id="scen"></select><p class="note" id="summary">Подготовка начальных условий…</p>
+  </section>
+  <section class="grp"><div class="cap">Представление модели</div><div class="seg" id="mode"><button class="btn" data-m="2d">2D · Срезы</button><button class="btn" data-m="3d">3D · Объём</button></div></section>
+  <section class="grp" id="grp2d">
+   <label class="cap" for="layer">Физическая величина</label><select id="layer"></select><canvas id="legend"></canvas>
+   <div class="checks"><label id="compRow"><input type="checkbox" id="composite">Композит</label><label><input type="checkbox" id="arrows">Векторы ветра</label></div>
+  </section>
+  <section class="grp" id="grp3d" hidden>
+   <div class="cap">Изоповерхности</div><div class="checks" id="surfs"></div>
+   <label class="cap" for="cloudThr">Порог облачности</label><div class="row"><input type="range" id="cloudThr" min="0" max="100"><span class="val" id="cloudThrv"></span></div>
+   <label class="cap" for="tornThr">Порог вихря</label><div class="row"><input type="range" id="tornThr" min="0" max="100"><span class="val" id="tornThrv"></span></div>
+   <label class="cap" for="vscale">Вертикальный масштаб</label><div class="row"><input type="range" id="vscale" min="1" max="6" step=".5" value="2"><span class="val" id="vscalev">×2</span></div>
+   <div class="seg" id="camMode"><button class="btn" data-c="orbit">Орбита</button><button class="btn" data-c="ground">С земли</button></div>
+  </section>
+  <section class="grp" id="levelGrp"><label class="cap" for="level" id="levelCap">Высота среза</label><div class="row"><input type="range" id="level" min="0" max="39" value="0"><span class="val" id="levelv"></span></div></section>
+  <section class="grp" id="tlGrp"><label class="cap" for="tl">Временная шкала</label><div class="row"><input type="range" id="tl" min="0" max="0" value="0" disabled><span class="val" id="tlv">вживую</span></div></section>
+  <section class="grp"><div class="cap">Ход моделирования</div><div class="chips" id="speed"><button class="btn" data-n="0">Пауза</button><button class="btn" data-n="1">×1</button><button class="btn" data-n="4">×4</button><button class="btn" data-n="16">×16</button></div></section>
+  <section class="grp three"><button class="btn" id="stepOnce">Шаг</button><button class="btn" id="reset">Сброс</button><button class="btn" id="verify">Проверка</button></section>
+  <section class="grp kv"><div class="cap">Диагностика расчёта</div><table id="kv"></table></section>
+  <p class="credit"><a href="https://github.com/defds7721-cyber/thunderengine-web" target="_blank" rel="noopener">ThunderEngine</a> · CM1 · AGPL-3.0 · <a href="https://github.com/defds7721-cyber/thunderengine-web" target="_blank" rel="noopener">исходный код</a></p>
+ </div>
+</aside>
+<script type="module">
+const { langSwitch } = await import('./i18n.js');
+langSwitch(document.getElementById('lang'));
+import("./view.js?v=" + Date.now());
+</script>
+</body>
+</html>
