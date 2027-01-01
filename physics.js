@@ -140,18 +140,19 @@ export function createModel(settings){
    }
   }
 
-  /* Tiny distributed surface perturbations.
-     No predefined storm cells or thermal locations: convection
-     develops from the evolving fields and environmental settings. */
+  /* Weak, multi-scale environmental variability.
+     The pattern is spatially distributed and does not prescribe
+     cloud or storm geometry; it only breaks the perfectly uniform
+     initial boundary layer. */
   for(let z=1;z<NZ-1;z++){
    for(let x=1;x<NX-1;x++){
-    const wave1=Math.sin(x*1.731+z*2.417);
-    const wave2=Math.sin(x*3.117-z*1.283+1.7);
-    const wave3=Math.cos(x*.713+z*1.919);
-    const perturbation=(wave1*.11+wave2*.07+wave3*.05);
+    const broad=Math.sin(x*.31+z*.19)*Math.cos(z*.27-x*.11);
+    const medium=Math.sin(x*.83-z*.61+1.4);
+    const fine=Math.cos(x*1.47+z*1.13);
+    const perturbation=broad*.22+medium*.09+fine*.035;
     for(let y=0;y<3;y++){
      const i=idx(x,y,z);
-     fields.temp[i]+=perturbation*Math.exp(-y*.7);
+     fields.temp[i]+=perturbation*Math.exp(-y*.75);
     }
    }
   }
@@ -445,8 +446,22 @@ export function createModel(settings){
      fields.temp[i]-=.0098*fields.w[i]*dt;
 
      if(y<3){
-      fields.temp[i]+=
-       heat*.16*Math.exp(-y*.8)*dt;
+      // Spatially varying surface sensible heat flux. This is a
+      // broad environmental forcing field, not a prebuilt thermal.
+      const broad=Math.sin(x*.29+z*.17)*Math.cos(z*.23-x*.13);
+      const medium=Math.sin(x*.71-z*.57+2.1);
+      const fine=Math.cos(x*1.19+z*.91);
+      const surfaceFlux=clamp(
+       .48+.27*broad+.17*medium+.08*fine,
+       .08,
+       1
+      );
+      const verticalWeight=Math.exp(-y*.85);
+      fields.temp[i]+=heat*.20*surfaceFlux*verticalWeight*dt;
+
+      // A small surface moisture flux prevents the boundary layer
+      // from remaining perfectly uniform in water vapour.
+      fields.qv[i]+=humidity*.012*surfaceFlux*verticalWeight*dt;
      }
 
      const targetWind=
