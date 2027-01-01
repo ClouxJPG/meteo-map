@@ -158,11 +158,11 @@ export function createVisuals(scene,model){
      fine*.15;
 
     float erosion=
-     (1.-turbulence)*.045;
+     (1.-turbulence)*.018;
 
     float shaped=base-erosion;
 
-    float d=smoothstep(.012,.19,shaped);
+    float d=smoothstep(.006,.095,shaped);
 
     float billows=
      .94+.06*fbm(q*2.0+8.);
@@ -230,15 +230,15 @@ export function createVisuals(scene,model){
        smoothstep(.55,.08,h);
 
       vec3 baseColor=mix(
-       vec3(.20,.23,.29),
-       vec3(.76,.82,.90),
-       smoothstep(.08,.82,h)
+       vec3(.39,.43,.49),
+       vec3(.91,.94,.97),
+       smoothstep(.06,.78,h)
       );
 
       vec3 sunColor=vec3(1.0,.96,.89);
 
       float illumination=
-       (.30+.70*shadow)*phase;
+       (.58+.42*shadow)*phase;
 
       vec3 cloudColor=
        baseColor*illumination;
@@ -246,12 +246,13 @@ export function createVisuals(scene,model){
       cloudColor=mix(
        cloudColor,
        sunColor,
-       clamp(shadow*.18,0.,.18)
+       clamp(shadow*.10,0.,.10)
       );
 
-      cloudColor*=1.-underside*.20;
+      cloudColor*=1.-underside*.10;
+      cloudColor+=vec3(.035,.045,.06)*underside;
 
-      float a=1.-exp(-d*stepSize*1.05);
+      float a=1.-exp(-d*stepSize*1.65);
 
       color+=(1.-alpha)*cloudColor*a;
       alpha+=(1.-alpha)*a;
@@ -307,10 +308,10 @@ export function createVisuals(scene,model){
 
       const total=liquid+ice*.85;
 
-      const density=clamp((total-.012)/.24,0,1);
+      const density=clamp((total-.004)/.085,0,1);
 
       data[ptr++]=Math.round(
-       Math.pow(density,.58)*255
+       Math.pow(density,.72)*255
       );
      }
     }
