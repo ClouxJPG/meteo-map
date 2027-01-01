@@ -60,7 +60,10 @@ export function createModel(settings){
   temp:0,
   time:0,
   maxVorticity:0,
-  cloudTop:0
+  cloudTop:0,
+  maxDivergenceBefore:0,
+  maxDivergenceAfter:0,
+  pressureResidual:0
  };
 
  function sample(a,x,y,z){
@@ -194,16 +197,39 @@ export function createModel(settings){
   p.fill(0);
   div.fill(0);
 
+  let meanDiv=0;
+  let cells=0;
+
   for(let z=1;z<NZ-1;z++){
    for(let y=1;y<NY-1;y++){
     for(let x=1;x<NX-1;x++){
 
      const i=idx(x,y,z);
 
-     div[i]=
+     const value=
       (fields.u[idx(x+1,y,z)]-fields.u[idx(x-1,y,z)])/(2*DX)+
       (fields.w[idx(x,y+1,z)]-fields.w[idx(x,y-1,z)])/(2*DY)+
       (fields.v[idx(x,y,z+1)]-fields.v[idx(x,y,z-1)])/(2*DZ);
+
+     div[i]=value;
+     meanDiv+=value;
+     cells++;
+    }
+   }
+  }
+
+  meanDiv/=Math.max(cells,1);
+
+  let before=0;
+  for(let i=0;i<N;i++){
+   before=Math.max(before,Math.abs(div[i]-meanDiv));
+  }
+  diagnostics.maxDivergenceBefore=before;
+
+  for(let z=1;z<NZ-1;z++){
+   for(let y=1;y<NY-1;y++){
+    for(let x=1;x<NX-1;x++){
+     div[idx(x,y,z)]-=meanDiv;
     }
    }
   }
@@ -212,30 +238,74 @@ export function createModel(settings){
   const ay=1/(DY*DY);
   const az=1/(DZ*DZ);
   const denom=2*(ax+ay+az);
+  const rhsScale=RHO0/Math.max(dt,.001);
 
-  for(let iteration=0;iteration<12;iteration++){
+  // Red-black Gauss-Seidel: faster convergence than the old
+  // 12-pass Jacobi solve, with a Neumann pressure boundary.
+  const iterations=36;
 
-   next.pressure.set(p);
+  for(let iteration=0;iteration<iterations;iteration++){
 
-   for(let z=1;z<NZ-1;z++){
+   for(let color=0;color<2;color++){
+
+    for(let z=1;z<NZ-1;z++){
+     for(let y=1;y<NY-1;y++){
+      for(let x=1;x<NX-1;x++){
+
+       if(((x+y+z)&1)!==color) continue;
+
+       const i=idx(x,y,z);
+
+       const neighbors=
+        (p[idx(x-1,y,z)]+p[idx(x+1,y,z)])*ax+
+        (p[idx(x,y-1,z)]+p[idx(x,y+1,z)])*ay+
+        (p[idx(x,y,z-1)]+p[idx(x,y,z+1)])*az;
+
+       p[i]=(neighbors-rhsScale*div[i])/denom;
+      }
+     }
+    }
+
+    // Zero-normal-gradient pressure at all six domain faces.
+    for(let z=1;z<NZ-1;z++){
+     for(let y=1;y<NY-1;y++){
+      p[idx(0,y,z)]=p[idx(1,y,z)];
+      p[idx(NX-1,y,z)]=p[idx(NX-2,y,z)];
+     }
+    }
+    for(let z=1;z<NZ-1;z++){
+     for(let x=1;x<NX-1;x++){
+      p[idx(x,0,z)]=p[idx(x,1,z)];
+      p[idx(x,NY-1,z)]=p[idx(x,NY-2,z)];
+     }
+    }
     for(let y=1;y<NY-1;y++){
      for(let x=1;x<NX-1;x++){
-
-      const i=idx(x,y,z);
-
-      const neighbors=
-       (p[idx(x-1,y,z)]+p[idx(x+1,y,z)])*ax+
-       (p[idx(x,y-1,z)]+p[idx(x,y+1,z)])*ay+
-       (p[idx(x,y,z-1)]+p[idx(x,y,z+1)])*az;
-
-      next.pressure[i]=
-       (neighbors-RHO0*div[i]/Math.max(dt,.001))/denom;
+      p[idx(x,y,0)]=p[idx(x,y,1)];
+      p[idx(x,y,NZ-1)]=p[idx(x,y,NZ-2)];
      }
     }
    }
-
-   p.set(next.pressure);
   }
+
+  let residual=0;
+
+  for(let z=1;z<NZ-1;z++){
+   for(let y=1;y<NY-1;y++){
+    for(let x=1;x<NX-1;x++){
+
+     const i=idx(x,y,z);
+     const lap=
+      (p[idx(x-1,y,z)]-2*p[i]+p[idx(x+1,y,z)])*ax+
+      (p[idx(x,y-1,z)]-2*p[i]+p[idx(x,y+1,z)])*ay+
+      (p[idx(x,y,z-1)]-2*p[i]+p[idx(x,y,z+1)])*az;
+
+     residual=Math.max(residual,Math.abs(lap-rhsScale*div[i]));
+    }
+   }
+  }
+
+  diagnostics.pressureResidual=residual;
 
   for(let z=1;z<NZ-1;z++){
    for(let y=1;y<NY-1;y++){
@@ -249,29 +319,53 @@ export function createModel(settings){
     }
    }
   }
+
+  let after=0;
+
+  for(let z=1;z<NZ-1;z++){
+   for(let y=1;y<NY-1;y++){
+    for(let x=1;x<NX-1;x++){
+
+     const value=
+      (fields.u[idx(x+1,y,z)]-fields.u[idx(x-1,y,z)])/(2*DX)+
+      (fields.w[idx(x,y+1,z)]-fields.w[idx(x,y-1,z)])/(2*DY)+
+      (fields.v[idx(x,y,z+1)]-fields.v[idx(x,y,z-1)])/(2*DZ);
+
+     after=Math.max(after,Math.abs(value));
+    }
+   }
+  }
+
+  diagnostics.maxDivergenceAfter=after;
  }
 
- /* TURBULENT MIXING */
+  /* SUBGRID DIFFUSION */
 
  function diffuse(dt){
 
+  // Eddy diffusivities in m²/s. This is an explicit, isotropic
+  // baseline closure; it is not a resolved turbulence model.
   const coefficients={
-   temp:.012,
-   qv:.009,
-   qc:.006,
-   qi:.006,
-   qr:.004,
-   qs:.004,
-   u:.018,
-   v:.018,
-   w:.018
+   temp:25,
+   qv:20,
+   qc:12,
+   qi:12,
+   qr:8,
+   qs:8,
+   u:35,
+   v:35,
+   w:35
   };
+
+  const ix=1/(DX*DX);
+  const iy=1/(DY*DY);
+  const iz=1/(DZ*DZ);
 
   for(const key of Object.keys(coefficients)){
 
    const arr=fields[key];
    const out=next[key];
-   const amount=coefficients[key]*dt;
+   const K=coefficients[key];
 
    out.set(arr);
 
@@ -280,14 +374,13 @@ export function createModel(settings){
      for(let x=1;x<NX-1;x++){
 
       const i=idx(x,y,z);
+      const center=arr[i];
 
-      const neighbors=(
-       arr[idx(x-1,y,z)]+arr[idx(x+1,y,z)]+
-       arr[idx(x,y-1,z)]+arr[idx(x,y+1,z)]+
-       arr[idx(x,y,z-1)]+arr[idx(x,y,z+1)]
-      )/6;
+      const lapX=(arr[idx(x-1,y,z)]-2*center+arr[idx(x+1,y,z)])*ix;
+      const lapY=(arr[idx(x,y-1,z)]-2*center+arr[idx(x,y+1,z)])*iy;
+      const lapZ=(arr[idx(x,y,z-1)]-2*center+arr[idx(x,y,z+1)])*iz;
 
-      out[i]=arr[i]+(neighbors-arr[i])*amount;
+      out[i]=center+dt*K*(lapX+lapY+lapZ);
      }
     }
    }
@@ -296,11 +389,12 @@ export function createModel(settings){
   }
  }
 
- /* THERMODYNAMICS AND CLOUD MICROPHYSICS */
+  /* THERMODYNAMICS AND CLOUD MICROPHYSICS */
 
  function thermodynamics(dt){
 
   const heat=Number(settings.heat())/100;
+  const humidity=Number(settings.moist())/100;
   const wind=Number(settings.wind());
   const shear=Number(settings.shear());
   const lapse=Number(settings.lapse?.()??8.5);
@@ -318,6 +412,8 @@ export function createModel(settings){
     const h=y*DY;
     const env=envTemp(h,lapse);
     const p=pressureAt(h);
+    const envVapor=qsat(env,p)*humidity/1000;
+    const envVirtualT=env*(1+.61*envVapor);
 
     for(let x=1;x<NX-1;x++){
 
@@ -332,7 +428,8 @@ export function createModel(settings){
      const virtualT=
       fields.temp[i]*(1+.61*vapor-condensate);
 
-     const buoyancy=G*(virtualT-env)/env;
+     // Buoyancy compares parcel and environment virtual temperature.
+     const buoyancy=G*(virtualT-envVirtualT)/envVirtualT;
 
      fields.w[i]=clamp(
       fields.w[i]+buoyancy*dt-fields.w[i]*.006*dt,
@@ -503,7 +600,7 @@ export function createModel(settings){
   }
  }
 
- /* VORTICITY DIAGNOSTIC */
+  /* VORTICITY DIAGNOSTIC */
 
  function calculateVorticity(){
 
@@ -513,19 +610,14 @@ export function createModel(settings){
    for(let y=1;y<NY-1;y++){
     for(let x=1;x<NX-1;x++){
 
-     const dvdx=(
-      fields.v[idx(x+1,y,z)]-
-      fields.v[idx(x-1,y,z)]
-     )/(2*DX);
-
-     const dudy=(
-      fields.u[idx(x,y+1,z)]-
-      fields.u[idx(x,y-1,z)]
+     const dvdy=(
+      fields.v[idx(x,y+1,z)]-
+      fields.v[idx(x,y-1,z)]
      )/(2*DY);
 
-     const dvdz=(
-      fields.v[idx(x,y,z+1)]-
-      fields.v[idx(x,y,z-1)]
+     const dwdz=(
+      fields.w[idx(x,y,z+1)]-
+      fields.w[idx(x,y,z-1)]
      )/(2*DZ);
 
      const dudz=(
@@ -533,20 +625,24 @@ export function createModel(settings){
       fields.u[idx(x,y,z-1)]
      )/(2*DZ);
 
+     const dvdx=(
+      fields.v[idx(x+1,y,z)]-
+      fields.v[idx(x-1,y,z)]
+     )/(2*DX);
+
      const dwdx=(
       fields.w[idx(x+1,y,z)]-
       fields.w[idx(x-1,y,z)]
      )/(2*DX);
 
-     const dwdz=(
-      fields.w[idx(x,y,z+1)]-
-      fields.w[idx(x,y,z-1)]
-     )/(2*DZ);
+     const dudy=(
+      fields.u[idx(x,y+1,z)]-
+      fields.u[idx(x,y-1,z)]
+     )/(2*DY);
 
-     const dvdY=(fields.v[idx(x,y+1,z)]-fields.v[idx(x,y-1,z)])/(2*DY);
-     const ox=dwdz-dvdY;
-     const oy=dudz-dwdx;
-     const oz=dvdx-dudy;
+     const ox=dvdy-dwdz;
+     const oy=dudz-dvdx;
+     const oz=dwdx-dudy;
 
      const magnitude=Math.sqrt(
       ox*ox+oy*oy+oz*oz
@@ -560,7 +656,7 @@ export function createModel(settings){
   diagnostics.maxVorticity=maximum;
  }
 
- /* BOUNDARIES */
+  /* BOUNDARIES */
 
  function boundaries(){
 
@@ -580,20 +676,22 @@ export function createModel(settings){
    }
   }
 
+  // Impermeable side walls: u is normal to X faces,
+  // v is normal to Z faces, and w to Y faces.
   for(let y=0;y<NY;y++){
    for(let z=0;z<NZ;z++){
-    fields.w[idx(0,y,z)]=0;
-    fields.w[idx(NX-1,y,z)]=0;
+    fields.u[idx(0,y,z)]=0;
+    fields.u[idx(NX-1,y,z)]=0;
    }
 
    for(let x=0;x<NX;x++){
-    fields.w[idx(x,y,0)]=0;
-    fields.w[idx(x,y,NZ-1)]=0;
+    fields.v[idx(x,y,0)]=0;
+    fields.v[idx(x,y,NZ-1)]=0;
    }
   }
  }
 
- /* MODEL INTEGRATION */
+  /* MODEL INTEGRATION */
 
  function step(dt=.35){
 
