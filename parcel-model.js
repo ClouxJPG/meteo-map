@@ -7,8 +7,8 @@ const LF=3.34e5;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const wrap=(v,n)=>((v%n)+n)%n;
 
-const PARCELS_X=48;
-const PARCELS_Z=48;
+const PARCELS_X=64;
+const PARCELS_Z=64;
 const PARCEL_COUNT=PARCELS_X*PARCELS_Z;
 const GRID_INDEX=(x,y,z)=>x+NX*(y+NY*z);
 
@@ -75,7 +75,7 @@ export function createParcelModel(settings){
     const z=wrap(gz+jitterZ,NZ);
     const y=100+(i%7)*7;
     const env=environment(y);
-    const anomaly=smoothNoise(x,z)*.035;
+    const anomaly=smoothNoise(x*.5,z*.5)*.035;
     parcels.x[i]=x;
     parcels.y[i]=y;
     parcels.z[i]=z;
@@ -111,7 +111,7 @@ export function createParcelModel(settings){
   const env=environment(y);
   parcels.y[i]=y;
   parcels.w[i]=0;
-  parcels.temp[i]=env.T+smoothNoise(x,z)*.025;
+  parcels.temp[i]=env.T+smoothNoise(x*.5,z*.5)*.025;
   parcels.qv[i]=qsat(parcels.temp[i],env.p)*clamp(Number(settings.moist())/100,0,1.15);
   parcels.qc[i]=0;
   parcels.qi[i]=0;
@@ -140,7 +140,7 @@ export function createParcelModel(settings){
    const buoyancy=G*(virtual-envVirtual)/Math.max(envVirtual,1);
 
    // Correlated surface-flux variability is a forcing field, not a cloud template.
-   const surface=smoothNoise(x,z);
+   const surface=smoothNoise(x*.5,z*.5);
    const surfaceLayer=Math.exp(-Math.max(0,y)/450);
    const positiveFlux=Math.pow(Math.max(0,surface),3);
    const heatTendency=heat*(.00004+.020*positiveFlux)*surfaceLayer;
@@ -252,12 +252,21 @@ export function createParcelModel(settings){
    const gy=clamp(parcels.y[i]/DY,0,NY-1.001);
    const gz=parcels.z[i];
    const x0=Math.floor(gx),y0=Math.floor(gy),z0=Math.floor(gz);
-   const fx=gx-x0,fy=gy-y0,fz=gz-z0;
-   for(let dz=0;dz<=1;dz++){
-    for(let dy=0;dy<=1;dy++){
-     for(let dx=0;dx<=1;dx++){
-      const x=(x0+dx)%NX,y=Math.min(NY-1,y0+dy),z=(z0+dz)%NZ;
-      const weight=(dx?fx:1-fx)*(dy?fy:1-fy)*(dz?fz:1-fz);
+
+   // A compact Gaussian deposition kernel spreads each parcel over
+   // nearby cell centres. This removes the cubic one-parcel/one-voxel
+   // appearance without inventing cloud geometry.
+   for(let dz=-1;dz<=1;dz++){
+    for(let dy=-1;dy<=1;dy++){
+     for(let dx=-1;dx<=1;dx++){
+      const rawX=x0+dx,rawY=y0+dy,rawZ=z0+dz;
+      const y=clamp(rawY,0,NY-1);
+      const x=wrap(rawX,NX),z=wrap(rawZ,NZ);
+      const rx=rawX+.5-gx;
+      const ry=rawY+.5-gy;
+      const rz=rawZ+.5-gz;
+      const r2=rx*rx+ry*ry+rz*rz;
+      const weight=Math.exp(-r2/(.72*.72));
       const cell=GRID_INDEX(x,y,z);
       weights[cell]+=weight;
       liquidMass[cell]+=parcels.qc[i]*weight;
