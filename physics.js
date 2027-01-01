@@ -109,6 +109,9 @@ export function createModel(settings){
   diagnostics.time=0;
   diagnostics.maxVorticity=0;
   diagnostics.cloudTop=0;
+  diagnostics.maxDivergenceBefore=0;
+  diagnostics.maxDivergenceAfter=0;
+  diagnostics.pressureResidual=0;
 
   const humidity=Number(settings.moist())/100;
   const wind=Number(settings.wind());
