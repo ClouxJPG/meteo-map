@@ -1,4 +1,4 @@
-import {createModel} from "./physics.js";
+import {createParcelModel} from "./parcel-model.js";
 
 let model=null;
 let running=false;
@@ -70,7 +70,7 @@ self.onmessage=event=>{
  try{
   if(message.type==="init"){
    settings={...settings,...message.settings};
-   model=createModel(makeSettings());
+   model=createParcelModel(makeSettings());
    publish();
    self.postMessage({type:"ready"});
   }else if(message.type==="settings"){
