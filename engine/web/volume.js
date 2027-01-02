@@ -138,22 +138,46 @@ fn finish() {
 }`;
 
 const DRAW_WGSL = `
-struct U { vp: mat4x4<f32>, colour: vec4<f32>, light: vec4<f32>, vs: f32, w: f32, d: f32, top: f32 }
+struct U { vp: mat4x4<f32>, colour: vec4<f32>, light: vec4<f32>, eye: vec4<f32>, vs: f32, w: f32, d: f32, top: f32 }
 @group(0) @binding(0) var<uniform> u: U;
 @group(0) @binding(1) var<storage, read> V: array<vec4<f32>>;
 @group(0) @binding(2) var tex: texture_2d<f32>;
 @group(0) @binding(3) var smp: sampler;
-struct IsoOut { @builtin(position) pos: vec4<f32>, @location(0) n: vec3<f32> }
+struct IsoOut { @builtin(position) pos: vec4<f32>, @location(0) n: vec3<f32>, @location(1) world: vec3<f32> }
 @vertex fn iso_v(@builtin(vertex_index) vid: u32) -> IsoOut {
   var p = V[2u * vid].xyz; p.z *= u.vs;
   var n = V[2u * vid + 1u].xyz; n.z /= max(u.vs, 1.0e-6);
-  return IsoOut(u.vp * vec4<f32>(p, 1.0), normalize(n));
+  return IsoOut(u.vp * vec4<f32>(p, 1.0), normalize(n), p);
 }
 @fragment fn iso_f(o: IsoOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
   var n = normalize(o.n);
   if (!front) { n = -n; }
-  let d = max(dot(n, normalize(u.light.xyz)), 0.0);
-  return vec4<f32>(u.colour.rgb * (0.30 + 0.70 * d), 1.0);
+
+  let sun = normalize(u.light.xyz);
+  let viewDir = normalize(u.eye.xyz - o.world);
+  let mu = dot(n, sun);
+  let diffuse = clamp((mu + 0.28) / 1.28, 0.0, 1.0);
+  let hemisphere = 0.5 + 0.5 * clamp(n.z, -1.0, 1.0);
+
+  // Lighting-only scattering approximation; it does not add cloud mass or geometry.
+  let backScatter = pow(max(-mu, 0.0), 2.2);
+  let forwardScatter = pow(max(dot(viewDir, sun), 0.0), 5.0);
+  let rim = pow(1.0 - max(dot(n, viewDir), 0.0), 3.0);
+
+  var shaded = u.colour.rgb * (
+    0.27 +
+    0.48 * diffuse +
+    0.17 * hemisphere +
+    0.16 * backScatter +
+    0.08 * forwardScatter
+  );
+  shaded += vec3<f32>(0.12, 0.16, 0.20) * rim;
+
+  let altitude = clamp(o.world.z / max(u.top * u.vs, 1.0), 0.0, 1.0);
+  let upperTint = smoothstep(0.58, 1.0, altitude);
+  shaded *= mix(vec3<f32>(0.94, 0.97, 1.0), vec3<f32>(1.0, 0.995, 0.97), upperTint);
+
+  return vec4<f32>(shaded, 1.0);
 }
 struct BoxOut { @builtin(position) pos: vec4<f32> }
 @vertex fn box_v(@builtin(vertex_index) vid: u32) -> BoxOut {
@@ -311,7 +335,7 @@ export class Volume {
     const cx = -this.free[0], cy = this.free[1];
     const proj = new Float32Array([f * H / W, 0, 0, 0, 0, f, 0, 0, -cx, -cy, far / (near - far), -1, 0, 0, near * far / (near - far), 0]);
     const light = norm(right.map((x, i) => x * 0.4 + up[i] * 0.5 - fwd[i] * 0.75));
-    return { vp: mat4mul(proj, view), light, w, dd, top };
+    return { vp: mat4mul(proj, view), light, eye, w, dd, top };
   }
 
   // Вид с земли: глаз на высоте человека в точке ground {x, y} (м), взгляд -
@@ -329,7 +353,7 @@ export class Volume {
     const cx = -this.free[0], cy = this.free[1];
     const proj = new Float32Array([f * H / W, 0, 0, 0, 0, f, 0, 0, -cx, -cy, far / (near - far), -1, 0, 0, near * far / (near - far), 0]);
     const light = norm(right.map((x, i) => x * 0.4 + up[i] * 0.5 - fwd[i] * 0.75));
-    return { vp: mat4mul(proj, view), light, w, dd, top };
+    return { vp: mat4mul(proj, view), light, eye, w, dd, top };
   }
 
   draw() {
@@ -345,8 +369,8 @@ export class Volume {
       depthStencilAttachment: { view: this.depth.createView(), depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' } });
     const uni = (e, colour) => {
       const u = new Float32Array(32);
-      u.set(m.vp, 0); u.set([...colour, 1], 16); u.set([...m.light, 0], 20);
-      u[24] = this.vs; u[25] = m.w; u[26] = m.dd; u[27] = m.top;
+      u.set(m.vp, 0); u.set([...colour, 1], 16); u.set([...m.light, 0], 20); u.set([...m.eye, 1], 24);
+      u[28] = this.vs; u[29] = m.w; u[30] = m.dd; u[31] = m.top;
       this.d.queue.writeBuffer(e.uni, 0, u);
     };
     // подложка и рёбра - через первую поверхность (общий набор привязок)
